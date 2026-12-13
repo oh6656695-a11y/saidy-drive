@@ -599,6 +599,10 @@ function spawnNpc(){
   var yaw=oncoming?player.yaw+Math.PI:player.yaw;
   var ddx=x-player.x,ddz=z-player.z;
   if(Math.hypot(ddx,ddz)<45)return;
+  for(var ni=0;ni<npcs.length;ni++){
+    var nm=npcs[ni].mesh.position;
+    if(Math.hypot(nm.x-x,nm.z-z)<16)return;
+  }
   mesh.position.set(x,0,z);
   mesh.rotation.y=yaw;
   npcsGroup.add(mesh);
@@ -620,7 +624,7 @@ function updateNpcs(dt){
     var fwx=Math.sin(player.yaw),fwz=-Math.cos(player.yaw);
     var rgx=Math.cos(player.yaw),rgz=Math.sin(player.yaw);
     var along=Math.abs(dx*fwx+dz*fwz),lat=Math.abs(dx*rgx+dz*rgz);
-    if(along<4.5&&lat<2.05&&state.crash<=0&&Math.abs(player.speed)>0.8)crash();
+    if(along<5.6&&lat<2.25&&state.crash<=0&&Math.abs(player.speed)>0.8)crash();
   }
   spawnT-=dt;
   if(npcs.length<9&&spawnT<=0){spawnNpc();spawnT=0.5;}

@@ -371,6 +371,10 @@ function nearCityXZ(x,z,r){
 }
 function hash2(a,b){var h=(a*73856093)^(b*19349663);h=(h^(h>>>13))>>>0;return (h%10000)/10000;}
 
+function clearOfRoad(x,z,extra){
+  nearestWay(x,z,70);
+  return nwDist>ROADW[Math.min(2,nwCls)]*0.5+1.5+(extra||0);
+}
 function updateScenery(){
   var dx=player.x-propAnchor.x,dz=player.z-propAnchor.z;
   if(dx*dx+dz*dz<45*45)return;
@@ -393,6 +397,11 @@ function updateScenery(){
         var side=h2<0.5?1:-1,off=halfRoadW+6+h3*14;
         var bw=7+h1*10,bh=8+h3*21,bd=7+h2*10;
         var bxx=x1+nx*off*side,bzz=z1+nz*off*side;
+        if(!clearOfRoad(bxx,bzz,1.5)){
+          var bxx2=bxx+nx*side*10,bzz2=bzz+nz*side*10;
+          if(!clearOfRoad(bxx2,bzz2,1.5))continue;
+          bxx=bxx2;bzz=bzz2;
+        }
         var bdist=Math.hypot(bxx-player.x,bzz-player.z);
         if(bdist<34||bdist>330)continue;
         _v3.set(bxx,bh*0.5,bzz);
@@ -412,8 +421,14 @@ function updateScenery(){
         if(hs>treeChance)continue;
         var tt=(tq+0.5)/tSlots;
         var mxp=x1+ddx*tt,mzp=z1+ddz*tt;
-        var sd=hash2(wi*13+j*5+tq,3)<0.5?1:-1,ofs=halfRoadW+3+hash2(wi*7+j+tq,17)*14;
-        var txx=mxp+nx*ofs*sd,tzz=mzp+nz*ofs*sd;
+        var sd=hash2(wi*13+j*5+tq,3)<0.5?1:-1,ofs0=halfRoadW+3+hash2(wi*7+j+tq,17)*14;
+        var txx=0,tzz=0,okPos=false;
+        for(var tr=0;tr<3&&!okPos;tr++){
+          var ofsT=ofs0+tr*9;
+          var cx0=mxp+nx*ofsT*sd,cz0=mzp+nz*ofsT*sd;
+          if(clearOfRoad(cx0,cz0,0.4)){txx=cx0;tzz=cz0;okPos=true;}
+        }
+        if(!okPos)continue;
         if(Math.hypot(txx-player.x,tzz-player.z)<10)continue;
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),h2*6.28);
         var tsc=0.75+h3*0.8;
@@ -432,7 +447,14 @@ function updateScenery(){
       }
       if(si<130&&h3>0.80){
         var ssd=h1<0.5?1:-1;
-        _v3.set(x1+nx*(halfRoadW+2.6)*ssd,1.55,z1+nz*(halfRoadW+2.6)*ssd);
+        var sxx=0,szz=0,okS=false;
+        for(var sr=0;sr<2&&!okS;sr++){
+          var sofs=halfRoadW+2.6+sr*7;
+          var cx1=x1+nx*sofs*ssd,cz1=z1+nz*sofs*ssd;
+          if(clearOfRoad(cx1,cz1,0.4)){sxx=cx1;szz=cz1;okS=true;}
+        }
+        if(!okS)continue;
+        _v3.set(sxx,1.55,szz);
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(nx*ssd,nz*ssd)+Math.PI);
         _sc.set(1,1,1);
         _m4.compose(_v3,_q,_sc);signInst.setMatrixAt(si,_m4);
@@ -441,7 +463,9 @@ function updateScenery(){
       }
       if(pi<110&&h3<0.18){
         var psd=h1<0.5?1:-1,poff=halfRoadW+1.8;
-        _v3.set(x1+nx*poff*psd,3.7,z1+nz*poff*psd);
+        var pxx=x1+nx*poff*psd,pzz=z1+nz*poff*psd;
+        if(!clearOfRoad(pxx,pzz,0.3))continue;
+        _v3.set(pxx,3.7,pzz);
         _q.identity();_sc.set(1,1,1);
         _m4.compose(_v3,_q,_sc);
         poleInst.setMatrixAt(pi,_m4);

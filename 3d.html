@@ -202,7 +202,7 @@ var cv=$('gl');
 var renderer=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 var scene=new THREE.Scene();
-var FOG=0xdcd2bd;
+var FOG=0xe9dec6;
 var SKY_TOP=0x2a6cc4, SKY_MID=0x93c6ea, SKY_HOR=0xeadfc6;
 var skyGeo=new THREE.SphereGeometry(620,32,22);
 var skyMat=new THREE.ShaderMaterial({
@@ -392,7 +392,8 @@ function updateScenery(){
         var side=h2<0.5?1:-1,off=14+h3*14;
         var bw=7+h1*10,bh=8+h3*21,bd=7+h2*10;
         var bxx=x1+nx*off*side,bzz=z1+nz*off*side;
-        if(Math.hypot(bxx-player.x,bzz-player.z)<34)continue;
+        var bdist=Math.hypot(bxx-player.x,bzz-player.z);
+        if(bdist<34||bdist>330)continue;
         _v3.set(bxx,bh*0.5,bzz);
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),h1*6.28);
         _sc.set(bw,bh,bd);

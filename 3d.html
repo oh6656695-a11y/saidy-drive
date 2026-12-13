@@ -612,6 +612,19 @@ function spawnNpc(){
 }
 
 function updateNpcs(dt){
+  /* keep traffic spaced: a car never drives into the one ahead of it */
+  for(var a1=0;a1<npcs.length;a1++){
+    var A=npcs[a1],Ap=A.mesh.position;
+    for(var b1=0;b1<npcs.length;b1++){
+      if(a1===b1)continue;
+      var B=npcs[b1],Bp=B.mesh.position;
+      var ddx=Bp.x-Ap.x,ddz=Bp.z-Ap.z,d=Math.hypot(ddx,ddz);
+      if(d>14)continue;
+      var cosang=(ddx*Math.sin(A.yaw)-ddz*Math.cos(A.yaw))/Math.max(d,0.001);
+      if(cosang<0.35)continue;              /* only the car in front matters */
+      if(A.spd>B.spd)A.spd=B.spd*0.92;      /* follow it, never overlap */
+    }
+  }
   for(var i=npcs.length-1;i>=0;i--){
     var n=npcs[i];
     var sgn=(n.yaw===player.yaw)?1:1;

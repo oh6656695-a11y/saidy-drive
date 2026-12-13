@@ -982,6 +982,14 @@ function respawn(manual){
 
 /* ================= update ================= */
 var LAST=0,nitro=1,nitroOn=false,spawnT=0;
+var DPR_MAX=Math.min(window.devicePixelRatio||1,1.5),dprNow=DPR_MAX,dprAcc=0,dprN=0,dprT=0;
+function adaptQuality(dt){
+  dprAcc+=dt;dprN++;dprT+=dt;
+  if(dprT<1.2)return;
+  var avg=dprAcc/dprN;dprAcc=0;dprN=0;dprT=0;
+  if(avg>0.024&&dprNow>1.0){dprNow=Math.max(1.0,dprNow-0.25);renderer.setPixelRatio(dprNow);}
+  else if(avg<0.014&&dprNow<DPR_MAX){dprNow=Math.min(DPR_MAX,dprNow+0.25);renderer.setPixelRatio(dprNow);}
+}
 function update(dt){
   if(state.mode==='susp'){tickSusp(dt);return;}
   if(state.mode!=='drive')return;
@@ -1206,6 +1214,7 @@ function frame(ts){
   update(dt);
   hudTick(dt);
   renderer.render(scene,camera);
+  adaptQuality(dt);
   requestAnimationFrame(frame);
 }
 

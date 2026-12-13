@@ -65,6 +65,8 @@ h1{margin:0 0 6px;font-size:27px;font-weight:600}
 #susp.show{display:grid}
 #susp .big{font-size:42px;font-weight:600;color:#FF8A7A;text-align:center}
 #susp .txt{font-size:13px;color:#F0C9C2;margin-top:6px;text-align:center}
+#streaks{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 42%,rgba(255,255,255,.10) 72%,rgba(255,255,255,.22) 100%)}
 .foot{position:fixed;z-index:4;bottom:2px;left:0;right:0;text-align:center;font-size:9.5px;color:rgba(157,187,176,.4);pointer-events:none}
 </style>
 </head>
@@ -93,6 +95,7 @@ h1{margin:0 0 6px;font-size:27px;font-weight:600}
   <button class="btn small" id="resBtn">⟲</button>
 </div>
 
+<div id="streaks"></div>
 <div class="foot">صعيدي على الطريق · محمد الصعيدي</div>
 
 <div id="overlay">
@@ -329,10 +332,10 @@ var bldInst=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
   new THREE.MeshLambertMaterial({color:0xffffff,map:bldTex}),320);
 bldInst.name='bld';bldInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);bldInst.count=0;bldInst.frustumCulled=false;scene.add(bldInst);
 var treeInst=new THREE.InstancedMesh(new THREE.SphereGeometry(1.9,7,5),
-  new THREE.MeshLambertMaterial({color:0x3f6b3a}),220);
+  new THREE.MeshLambertMaterial({color:0x3f6b3a}),340);
 treeInst.name='tree';treeInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);treeInst.count=0;treeInst.frustumCulled=false;scene.add(treeInst);
 var trunkInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22,0.32,4.6,5),
-  new THREE.MeshLambertMaterial({color:0x6b5233}),220);
+  new THREE.MeshLambertMaterial({color:0x6b5233}),340);
 trunkInst.name='trunk';trunkInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);trunkInst.count=0;trunkInst.frustumCulled=false;scene.add(trunkInst);
 var poleInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.09,7.4,6),
   new THREE.MeshLambertMaterial({color:0x24282a}),110);
@@ -351,10 +354,10 @@ var signTex=(function(){
   return new THREE.CanvasTexture(c);
 })();
 var signInst=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15,1.15),
-  new THREE.MeshLambertMaterial({color:0xffffff,map:signTex,side:THREE.DoubleSide}),90);
+  new THREE.MeshLambertMaterial({color:0xffffff,map:signTex,side:THREE.DoubleSide}),140);
 signInst.name='sign';signInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);signInst.count=0;signInst.frustumCulled=false;scene.add(signInst);
 var signPostInst=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06,0.06,2.4,5),
-  new THREE.MeshLambertMaterial({color:0x9aa0a0}),90);
+  new THREE.MeshLambertMaterial({color:0x9aa0a0}),140);
 signPostInst.name='signpost';signPostInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);signPostInst.count=0;signPostInst.frustumCulled=false;scene.add(signPostInst);
 var propAnchor={x:1e9,z:1e9};
 var _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v3=new THREE.Vector3(),_sc=new THREE.Vector3(),_col=new THREE.Color();
@@ -381,7 +384,7 @@ function updateScenery(){
     for(var j=s0;j<e0-1;j+=1){
       var x1=wz.lon[j]*A,z1=wz.lat[j]*B,x2=wz.lon[j+1]*A,z2=wz.lat[j+1]*B;
       var ddx=x2-x1,ddz=z2-z1,len=Math.hypot(ddx,ddz);
-      if(len<12)continue;
+      if(len<5)continue;
       if(Math.abs(x1-player.x)>R||Math.abs(z1-player.z)>R)continue;
       var nx=-ddz/len,nz=ddx/len;
       var h1=hash2(wi*31+j,7),h2=hash2(wi*17+j,13),h3=hash2(wi*7+j,29);
@@ -399,18 +402,33 @@ function updateScenery(){
         bldInst.setColorAt(bi,_col);
         bi++;
       }
-      if(ti<210&&(urban?h2<0.34:h2<0.55)){
-        var sd=h1<0.5?1:-1,ofs=12+h3*16;
-        var txx=x1+nx*ofs*sd,tzz=z1+nz*ofs*sd;
+      var palm=(!urban&&(wz.lat[j]<27.6));
+      var treeChance=urban?0.5:0.75;
+      var tSlots=Math.min(4,Math.max(1,Math.floor(len/18)));
+      for(var tq=0;tq<tSlots&&ti<330;tq++){
+        var hs=hash2(wi*97+j*7+tq,11);
+        if(hs>treeChance)continue;
+        var tt=(tq+0.5)/tSlots;
+        var mxp=x1+ddx*tt,mzp=z1+ddz*tt;
+        var sd=hash2(wi*13+j*5+tq,3)<0.5?1:-1,ofs=10+hash2(wi*7+j+tq,17)*16;
+        var txx=mxp+nx*ofs*sd,tzz=mzp+nz*ofs*sd;
         if(Math.hypot(txx-player.x,tzz-player.z)<10)continue;
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),h2*6.28);
-        _sc.set(1,1,1);
-        _v3.set(txx,2.3,tzz);_m4.compose(_v3,_q,_sc);trunkInst.setMatrixAt(ti,_m4);
-        var tsc=0.8+h3*0.7;
-        _v3.set(txx,5.4,tzz);_sc.set(tsc,tsc*1.1,tsc);_m4.compose(_v3,_q,_sc);treeInst.setMatrixAt(ti,_m4);
+        var tsc=0.75+h3*0.8;
+        if(palm){
+          _sc.set(0.9,1.9,0.9);
+          _v3.set(txx,4.3,tzz);_m4.compose(_v3,_q,_sc);trunkInst.setMatrixAt(ti,_m4);
+          _sc.set(tsc*1.5,tsc*0.55,tsc*1.5);
+          _v3.set(txx,8.9,tzz);_m4.compose(_v3,_q,_sc);treeInst.setMatrixAt(ti,_m4);
+        }else{
+          _sc.set(1,1,1);
+          _v3.set(txx,2.3,tzz);_m4.compose(_v3,_q,_sc);trunkInst.setMatrixAt(ti,_m4);
+          _sc.set(tsc,tsc*1.1,tsc);
+          _v3.set(txx,5.4,tzz);_m4.compose(_v3,_q,_sc);treeInst.setMatrixAt(ti,_m4);
+        }
         ti++;
       }
-      if(si<88&&h3>0.90){
+      if(si<130&&h3>0.80){
         var ssd=h1<0.5?1:-1;
         _v3.set(x1+nx*6.5*ssd,1.55,z1+nz*6.5*ssd);
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(nx*ssd,nz*ssd)+Math.PI);
@@ -813,6 +831,7 @@ window.addEventListener('pointermove',function(e){
 function endDrag(e){if(!drag||(e&&e.pointerId!==drag.id))return;drag=null;steerTarget=0;}
 window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
 
+var streaksEl=$('streaks');
 var gasBtn=$('gasBtn'),brkBtn=$('brkBtn'),nitroBtn=$('nitroBtn');
 ['pointerdown'].forEach(function(ev){
   gasBtn.addEventListener(ev,function(e){gasHeld=true;e.preventDefault();e.stopPropagation();});
@@ -1067,6 +1086,7 @@ function update(dt){
   // chase camera
   var spdN=Math.min(1,Math.abs(player.speed)/36);
   var fovT=60+spdN*16+(nitroOn?7:0);
+  if(streaksEl){var sOp=Math.max(0,(spdN-0.45))*0.95;streaksEl.style.opacity=sOp.toFixed(2);}
   if(Math.abs(camera.fov-fovT)>0.2){camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
   var fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);
   var dist=10.5+spdN*3.2;
@@ -1076,12 +1096,18 @@ function update(dt){
   camera.position.x+=(tx-camera.position.x)*k;
   camera.position.y+=(ty-camera.position.y)*k;
   camera.position.z+=(tz-camera.position.z)*k;
-  if(spdN>0.55){var sh=(spdN-0.55)*0.09;camera.position.y+=Math.sin(performance.now()*0.02)*sh;camera.position.x+=Math.cos(performance.now()*0.017)*sh*0.6;}
+  if(spdN>0.3){var sh=(spdN-0.3)*0.16,tn=performance.now();
+    camera.position.y+=Math.sin(tn*0.021)*sh;
+    camera.position.x+=Math.cos(tn*0.017)*sh*0.7;
+    camera.position.z+=Math.sin(tn*0.013)*sh*0.4;}
   camera.lookAt(player.x+fx*15,1.2,player.z+fz*15);
+  if(spdN>0.35){camera.rotation.z+=Math.sin(performance.now()*0.014)*(spdN-0.35)*0.012;}
   if(eng&&AC){
     var offK=state.offroad?0.78:1;
-    eng.frequency.setTargetAtTime((50+Math.abs(player.speed)*3.2)*offK,AC.currentTime,0.1);
-    if(engF)engF.frequency.setTargetAtTime((300+Math.abs(player.speed)*20)*(state.offroad?0.55:1),AC.currentTime,0.12);
+    var spdAbs=Math.abs(player.speed);
+    eng.frequency.setTargetAtTime((48+spdAbs*4.4)*offK,AC.currentTime,0.08);
+    if(engF)engF.frequency.setTargetAtTime((280+spdAbs*26)*(state.offroad?0.55:1),AC.currentTime,0.1);
+    if(engG&&!muted)engG.gain.setTargetAtTime(0.035+Math.min(0.05,spdAbs*0.0013),AC.currentTime,0.2);
   }
 }
 

@@ -380,6 +380,7 @@ function updateScenery(){
     var b=wi*4;
     if(wz.bb[b]>player.x+R||wz.bb[b+2]<player.x-R||wz.bb[b+1]>player.z+R||wz.bb[b+3]<player.z-R)continue;
     var s0=wz.start[wi],e0=wz.start[wi+1];
+    var halfRoadW=ROADW[Math.min(2,wz.cls[wi])]*0.5;
     var urban=nearCityXZ((wz.bb[b]+wz.bb[b+2])*0.5,(wz.bb[b+1]+wz.bb[b+3])*0.5,3200);
     for(var j=s0;j<e0-1;j+=1){
       var x1=wz.lon[j]*A,z1=wz.lat[j]*B,x2=wz.lon[j+1]*A,z2=wz.lat[j+1]*B;
@@ -389,7 +390,7 @@ function updateScenery(){
       var nx=-ddz/len,nz=ddx/len;
       var h1=hash2(wi*31+j,7),h2=hash2(wi*17+j,13),h3=hash2(wi*7+j,29);
       if(urban&&bi<300&&h1<0.92){
-        var side=h2<0.5?1:-1,off=14+h3*14;
+        var side=h2<0.5?1:-1,off=halfRoadW+6+h3*14;
         var bw=7+h1*10,bh=8+h3*21,bd=7+h2*10;
         var bxx=x1+nx*off*side,bzz=z1+nz*off*side;
         var bdist=Math.hypot(bxx-player.x,bzz-player.z);
@@ -411,7 +412,7 @@ function updateScenery(){
         if(hs>treeChance)continue;
         var tt=(tq+0.5)/tSlots;
         var mxp=x1+ddx*tt,mzp=z1+ddz*tt;
-        var sd=hash2(wi*13+j*5+tq,3)<0.5?1:-1,ofs=10+hash2(wi*7+j+tq,17)*16;
+        var sd=hash2(wi*13+j*5+tq,3)<0.5?1:-1,ofs=halfRoadW+3+hash2(wi*7+j+tq,17)*14;
         var txx=mxp+nx*ofs*sd,tzz=mzp+nz*ofs*sd;
         if(Math.hypot(txx-player.x,tzz-player.z)<10)continue;
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),h2*6.28);
@@ -431,7 +432,7 @@ function updateScenery(){
       }
       if(si<130&&h3>0.80){
         var ssd=h1<0.5?1:-1;
-        _v3.set(x1+nx*6.5*ssd,1.55,z1+nz*6.5*ssd);
+        _v3.set(x1+nx*(halfRoadW+2.6)*ssd,1.55,z1+nz*(halfRoadW+2.6)*ssd);
         _q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(nx*ssd,nz*ssd)+Math.PI);
         _sc.set(1,1,1);
         _m4.compose(_v3,_q,_sc);signInst.setMatrixAt(si,_m4);
@@ -439,7 +440,7 @@ function updateScenery(){
         si++;
       }
       if(pi<110&&h3<0.18){
-        var psd=h1<0.5?1:-1,poff=7.5;
+        var psd=h1<0.5?1:-1,poff=halfRoadW+1.8;
         _v3.set(x1+nx*poff*psd,3.7,z1+nz*poff*psd);
         _q.identity();_sc.set(1,1,1);
         _m4.compose(_v3,_q,_sc);

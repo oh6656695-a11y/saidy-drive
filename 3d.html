@@ -214,27 +214,46 @@ var srg=sg2.createRadialGradient(64,64,4,64,64,64);
 srg.addColorStop(0,'rgba(255,236,190,1)');srg.addColorStop(0.25,'rgba(255,190,110,.75)');
 srg.addColorStop(0.6,'rgba(240,140,70,.25)');srg.addColorStop(1,'rgba(200,110,60,0)');
 sg2.fillStyle=srg;sg2.fillRect(0,0,128,128);
-var sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sunC),transparent:true,depthWrite:false,fog:false}));
-sunSpr.scale.set(190,190,1);sunSpr.position.set(-330,220,-400);sunSpr.renderOrder=-0.5;sky.add(sunSpr);
+var sunMat=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'varying vec2 vUv;void main(){float d=length(vUv-vec2(0.5))*2.0;float a=smoothstep(1.0,0.0,d);vec3 c=mix(vec3(1.0,0.86,0.62),vec3(1.0,0.99,0.94),pow(a,2.5));gl_FragColor=vec4(c,a*0.95);}'
+});
+var sunSpr=new THREE.Mesh(new THREE.CircleGeometry(95,48),sunMat);
+sunSpr.position.set(-330,220,-400);sunSpr.renderOrder=-0.5;sky.add(sunSpr);
 
 /* clouds on the sky dome */
-function makeCloudTex(){
-  var c=document.createElement('canvas');c.width=256;c.height=128;var g=c.getContext('2d');
-  for(var i=0;i<24;i++){
-    var x=34+Math.random()*188,y=46+Math.random()*40,r=16+Math.random()*28;
-    var rg2=g.createRadialGradient(x,y,1,x,y,r);
-    rg2.addColorStop(0,'rgba(255,255,255,.92)');rg2.addColorStop(0.55,'rgba(252,250,246,.5)');rg2.addColorStop(1,'rgba(250,248,244,0)');
+function makeCloudTex(seed){
+  var W=512,H=256,c=document.createElement('canvas');c.width=W;c.height=H;var g=c.getContext('2d');
+  g.clearRect(0,0,W,H);
+  var rnd=seed;
+  function rand(){rnd=(rnd*16807)%2147483647;return rnd/2147483647;}
+  for(var i=0;i<90;i++){
+    var x=90+rand()*(W-180),y=H*0.52+(rand()-0.5)*70,r=22+rand()*52;
+    var rg2=g.createRadialGradient(x,y,0,x,y,r);
+    rg2.addColorStop(0,'rgba(255,255,255,0.085)');
+    rg2.addColorStop(0.5,'rgba(255,255,255,0.055)');
+    rg2.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle=rg2;g.beginPath();g.arc(x,y,r,0,6.2832);g.fill();
   }
-  return new THREE.CanvasTexture(c);
+  /* soft elliptical mask so the edges never show a hard polygon */
+  g.globalCompositeOperation='destination-in';
+  g.save();g.translate(W/2,H/2);g.scale(1,0.62);
+  var mg=g.createRadialGradient(0,0,0,0,0,W/2);
+  mg.addColorStop(0,'rgba(0,0,0,1)');mg.addColorStop(0.62,'rgba(0,0,0,0.85)');mg.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=mg;g.beginPath();g.arc(0,0,W/2,0,6.2832);g.fill();g.restore();
+  g.globalCompositeOperation='source-over';
+  var t=new THREE.CanvasTexture(c);
+  t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;
+  return t;
 }
-var cloudTex=makeCloudTex();
-for(var ci=0;ci<8;ci++){
-  var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:0.5+Math.random()*0.3}));
-  var cang=ci/8*6.2832+0.4, crad=420+Math.random()*140;
-  cs.position.set(Math.cos(cang)*crad,150+Math.random()*230,Math.sin(cang)*crad);
-  var csc=180+Math.random()*170;
-  cs.scale.set(csc,csc*0.5,1);cs.renderOrder=-0.4;
+var cloudTexes=[makeCloudTex(12345),makeCloudTex(98765),makeCloudTex(55555)];
+for(var ci=0;ci<7;ci++){
+  var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTexes[ci%3],transparent:true,depthWrite:false,depthTest:false,fog:false,opacity:0.85}));
+  var cang=ci/7*6.2832+0.4, crad=430+Math.random()*120;
+  cs.position.set(Math.cos(cang)*crad,170+Math.random()*210,Math.sin(cang)*crad);
+  var csc=240+Math.random()*180;
+  cs.scale.set(csc,csc*0.55,1);cs.renderOrder=-0.4;
   sky.add(cs);
 }
 
@@ -593,7 +612,7 @@ function spawnNpc(){
   var oncoming=Math.random()<0.45;
   var fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);
   var rx=Math.cos(player.yaw),rz=Math.sin(player.yaw);
-  var lane=oncoming?-4.0:4.0;
+  var lane=oncoming?-5.6:5.6;
   var x=player.x+fx*ahead+rx*lane;
   var z=player.z+fz*ahead+rz*lane;
   var yaw=oncoming?player.yaw+Math.PI:player.yaw;

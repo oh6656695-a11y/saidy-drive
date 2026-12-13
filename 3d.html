@@ -57,7 +57,10 @@ h1{margin:0 0 6px;font-size:27px;font-weight:600}
 #loadTxt{font-size:11px;color:#8FAFA3;margin-bottom:14px}
 .keys{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 .key{font-size:10.5px;color:#B7CFC5;background:rgba(95,211,166,.08);border:1px solid rgba(95,211,166,.16);border-radius:8px;padding:3px 7px}
-.owner{font-size:11px;color:#6E8B80;margin-top:11px}
+.owner{margin-top:14px;padding-top:12px;border-top:1px solid rgba(95,211,166,.16);
+  display:flex;justify-content:center;align-items:baseline;gap:8px}
+.owner .olabel{font-size:10.5px;color:#7FA396;letter-spacing:.4px}
+.owner .oname{font-size:15px;color:#EAF7F1;font-weight:600}
 #susp{position:fixed;inset:0;z-index:12;display:none;place-items:center;background:rgba(30,8,6,.8);backdrop-filter:blur(4px)}
 #susp.show{display:grid}
 #susp .big{font-size:42px;font-weight:600;color:#FF8A7A;text-align:center}
@@ -90,7 +93,7 @@ h1{margin:0 0 6px;font-size:27px;font-weight:600}
   <button class="btn small" id="resBtn">⟲</button>
 </div>
 
-<div class="foot">صعيدي على الطريق — صاحب اللعبة: محمد الصعيدي</div>
+<div class="foot">صعيدي على الطريق · محمد الصعيدي</div>
 
 <div id="overlay">
   <div class="panel">
@@ -105,7 +108,7 @@ h1{margin:0 0 6px;font-size:27px;font-weight:600}
       <span class="key">⌨️ أسهم / WASD</span>
       <span class="key">F ملء الشاشة</span>
     </div>
-    <div class="owner">صاحب اللعبة: محمد الصعيدي</div>
+    <div class="owner"><span class="olabel">صاحب اللعبة</span><span class="oname">محمد الصعيدي</span></div>
   </div>
 </div>
 
@@ -900,6 +903,14 @@ function snapToRoad(){
 
 /* nearest way + segment direction */
 var nwDist=1e9,nwCls=2;
+var _nwT=-9,_nwX=1e18,_nwZ=1e18,_nwWi=-1;
+function refreshNearest(){
+  var now=performance.now()/1000;
+  var dx=player.x-_nwX,dz=player.z-_nwZ;
+  if(now-_nwT<0.15&&dx*dx+dz*dz<16)return;
+  _nwT=now;_nwX=player.x;_nwZ=player.z;
+  _nwWi=nearestWay(player.x,player.z,60);
+}
 function nearestWay(px,pz,maxD){
   var wz=M.ways,best=-1,bd=maxD*maxD;
   for(var i=0;i<wz.n;i++){
@@ -922,7 +933,8 @@ var lastWrong=0,lastRed=0,lastRadar=0,violT=0;
 function checkViolations(){
   var now=performance.now()/1000;
   if(state.grace>0)return;
-  var idx=nearestWay(player.x,player.z,60);
+  refreshNearest();
+  var idx=_nwWi;
   var onRoadNow=idx>=0&&nwDist<=ROADW[Math.min(2,nwCls)]*0.5+1.2;
   if(idx>=0){
     var wz=M.ways,s=wz.start[idx],e=wz.start[idx+1],bestJ=s,bd=1e18;
@@ -996,7 +1008,8 @@ function update(dt){
   player.speed=clamp(player.speed,-6,hardCap);
   if(canNitro){nitro=Math.max(0,nitro-0.38*dt);}else{nitro=Math.min(1,nitro+0.13*dt);}
 
-  var nearWi=nearestWay(player.x,player.z,60);
+  refreshNearest();
+  var nearWi=_nwWi;
   var halfW2=ROADW[Math.min(2,nwCls)]*0.5;
   var noRoad=(nearWi<0||!wayMeshes[nearWi]);
   if(state.offroad){ if(!noRoad&&nwDist<halfW2*0.45)state.offroad=false; }

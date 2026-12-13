@@ -255,7 +255,7 @@ function makeCloudTex(seed){
 }
 var cloudTexes=[makeCloudTex(12345),makeCloudTex(98765),makeCloudTex(55555)];
 for(var ci=0;ci<7;ci++){
-  var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTexes[ci%3],transparent:true,depthWrite:false,depthTest:false,fog:false,opacity:0.85}));
+  var cs=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTexes[ci%3],transparent:true,depthWrite:false,depthTest:true,fog:false,opacity:0.8}));
   var cang=ci/7*6.2832+0.4, crad=430+Math.random()*120;
   cs.position.set(Math.cos(cang)*crad,170+Math.random()*210,Math.sin(cang)*crad);
   var csc=240+Math.random()*180;

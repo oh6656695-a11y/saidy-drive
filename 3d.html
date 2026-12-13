@@ -992,12 +992,15 @@ function update(dt){
   if(state.offroad){maxSpd=16;accel*=0.35;}          // sand: weak pull, low ceiling
   player.speed+=accel*dt;
   if(!accel)player.speed-=player.speed*0.5*dt;
-  if(state.offroad&&Math.abs(player.speed)>maxSpd){var sp0=Math.abs(player.speed);player.speed=Math.sign(player.speed)*Math.max(maxSpd,sp0-13*dt);}
+  if(state.offroad&&Math.abs(player.speed)>maxSpd){var sp0=Math.abs(player.speed);player.speed=Math.sign(player.speed)*Math.max(maxSpd,sp0-22*dt);}
   player.speed=clamp(player.speed,-6,hardCap);
   if(canNitro){nitro=Math.max(0,nitro-0.38*dt);}else{nitro=Math.min(1,nitro+0.13*dt);}
 
   var nearWi=nearestWay(player.x,player.z,60);
-  state.offroad=(nearWi<0||!wayMeshes[nearWi])||nwDist>ROADW[Math.min(2,nwCls)]*0.5+0.7;
+  var halfW2=ROADW[Math.min(2,nwCls)]*0.5;
+  var noRoad=(nearWi<0||!wayMeshes[nearWi]);
+  if(state.offroad){ if(!noRoad&&nwDist<halfW2*0.45)state.offroad=false; }
+  else { if(noRoad||nwDist>halfW2+0.7)state.offroad=true; }
   /* hands-off gentle assist: drift back toward the nearest OSM road */
   if(state.offroad&&!drag&&!kL&&!kR&&Math.abs(player.speed)>6&&nearWi>=0&&nwDist<90){
     var s2=M.ways.start[nearWi],e2=M.ways.start[nearWi+1];

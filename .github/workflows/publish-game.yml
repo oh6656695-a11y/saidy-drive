@@ -1,0 +1,24 @@
+name: publish-game
+on:
+  workflow_dispatch:
+    inputs:
+      src:
+        description: staged file to publish as 3d.html
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: swap file in one commit
+        run: |
+          set -e
+          SRC="${{ github.event.inputs.src }}"
+          test -f "$SRC"
+          git config user.name "publish-bot"
+          git config user.email "publish-bot@users.noreply.github.com"
+          git mv -f "$SRC" 3d.html
+          git commit -m "Publish $SRC as 3d.html"
+          git push

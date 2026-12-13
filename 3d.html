@@ -647,13 +647,32 @@ function spawnNpc(){
   var kind=KINDS[(Math.random()*KINDS.length)|0];
   var mesh=makeCar(COLORS[(Math.random()*COLORS.length)|0],kind);
   var ahead=70+Math.random()*110;
-  var oncoming=Math.random()<0.45;
   var fx=Math.sin(player.yaw),fz=-Math.cos(player.yaw);
-  var rx=Math.cos(player.yaw),rz=Math.sin(player.yaw);
-  var lane=oncoming?-5.6:5.6;
-  var x=player.x+fx*ahead+rx*lane;
-  var z=player.z+fz*ahead+rz*lane;
-  var yaw=oncoming?player.yaw+Math.PI:player.yaw;
+  var tx=player.x+fx*ahead, tz=player.z+fz*ahead;
+  /* snap the spawn point onto the nearest built OSM road */
+  var wi=nearestWay(tx,tz,90);
+  if(wi<0||!wayMeshes[wi])return;
+  var wz=M.ways,s0=wz.start[wi],e0=wz.start[wi+1];
+  if(e0-s0<2)return;
+  var bestJ=s0,bd=1e18;
+  for(var j=s0;j<e0;j++){
+    var vx0=wz.lon[j]*A,vz0=wz.lat[j]*B;
+    var dd=(vx0-tx)*(vx0-tx)+(vz0-tz)*(vz0-tz);
+    if(dd<bd){bd=dd;bestJ=j;}
+  }
+  var jn=bestJ+1;if(jn>=e0)jn=bestJ-1;
+  if(jn<s0||jn>=e0)return;
+  var px0=wz.lon[bestJ]*A,pz0=wz.lat[bestJ]*B;
+  var ax=wz.lon[jn]*A-px0,az=wz.lat[jn]*B-pz0;
+  if(Math.hypot(ax,az)<0.5)return;
+  var roadYaw=Math.atan2(ax,-az);
+  var halfW=ROADW[Math.min(2,wz.cls[wi])]*0.5;
+  var laneOff=(Math.random()<0.5?-1:1)*Math.min(halfW*0.45,5.6);
+  var rx=Math.cos(roadYaw),rz=Math.sin(roadYaw);
+  var x=px0+rx*laneOff;
+  var z=pz0+rz*laneOff;
+  var oncoming=Math.random()<0.45;
+  var yaw=oncoming?roadYaw+Math.PI:roadYaw;
   var ddx=x-player.x,ddz=z-player.z;
   if(Math.hypot(ddx,ddz)<45)return;
   for(var ni=0;ni<npcs.length;ni++){
@@ -978,7 +997,7 @@ function update(dt){
   if(canNitro){nitro=Math.max(0,nitro-0.38*dt);}else{nitro=Math.min(1,nitro+0.13*dt);}
 
   var nearWi=nearestWay(player.x,player.z,60);
-  state.offroad=nwDist>ROADW[Math.min(2,nwCls)]*0.5+0.7;
+  state.offroad=(nearWi<0||!wayMeshes[nearWi])||nwDist>ROADW[Math.min(2,nwCls)]*0.5+0.7;
   /* hands-off gentle assist: drift back toward the nearest OSM road */
   if(state.offroad&&!drag&&!kL&&!kR&&Math.abs(player.speed)>6&&nearWi>=0&&nwDist<90){
     var s2=M.ways.start[nearWi],e2=M.ways.start[nearWi+1];
